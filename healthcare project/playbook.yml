@@ -1,0 +1,33 @@
+---
+- name: Configure application server
+  hosts: dev,stage,master
+  become: true
+
+  vars:
+    docker_image: "{{ image }}"
+    app_dir: "/opt/{{ env }}"
+
+  tasks:
+    - name: Create app directory
+      file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Pull Docker image
+      shell: docker pull {{ docker_image }}
+
+    - name: Stop existing container if running
+      shell: |
+        docker stop {{ env }}_app || true
+        docker rm {{ env }}_app || true
+      ignore_errors: true
+
+    - name: Run the Docker container
+      shell: |
+        docker run -d \
+          --name {{ env }}_app \
+          -p 8080:8080 \
+          {{ docker_image }}
